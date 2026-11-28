@@ -61,3 +61,6 @@ proveedores, abogado, etc.):
   sin Drive, cuentas que no existen). Solo lee. Corre solo los lunes a las 7:47 (tarea programada «Guardián de las
   cuentas (lunes)»).
 - `revisor-datos`: revisa un diff buscando formas de perder o pisar datos antes de fusionar.
+- `experto-subastas`: experto en subastas judiciales (LEC), de Hacienda y de la Seguridad Social. Analiza lotes
+  antes de pujar y explica cómo funcionan, comprobando cada artículo en el BOE vigente. Su ficha y el script que
+  saca los artículos del BOE están en `.claude/subastas/`. Solo analiza: no puja ni escribe a nadie.

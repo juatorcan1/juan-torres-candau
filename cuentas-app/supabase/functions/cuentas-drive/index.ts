@@ -121,8 +121,16 @@ export function jpegToPdf(jpg: Uint8Array): Uint8Array | null {
 }
 
 /* ---------- Google Drive ---------- */
-async function googleToken(): Promise<string> {
-  const id = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID")?.trim(), secret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET")?.trim(), rt = Deno.env.get("GOOGLE_OAUTH_REFRESH_TOKEN")?.trim();
+// The refresh token lives in the function secrets (GOOGLE_OAUTH_REFRESH_TOKEN) or, if it is not there, in
+// cuentas_secretos (nombre "google_drive"), where cuentas-drive-autorizar leaves it after Juan's consent.
+// deno-lint-ignore no-explicit-any
+async function googleToken(admin: any, userId: string): Promise<string> {
+  const id = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID")?.trim(), secret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET")?.trim();
+  let rt = Deno.env.get("GOOGLE_OAUTH_REFRESH_TOKEN")?.trim();
+  if (!rt) {
+    const { data } = await admin.from("cuentas_secretos").select("valor").eq("user_id", userId).eq("nombre", "google_drive").maybeSingle();
+    rt = String(data?.valor?.refresh_token ?? "").trim() || undefined;
+  }
   if (!id || !secret || !rt) throw Object.assign(new Error("Falta el permiso de Google Drive"), { code: "no_drive" });
   const r = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -222,7 +230,7 @@ Deno.serve(async (req: Request) => {
   if (!items.length) return reply({ code: "invalid_request", error: "No hay nada que subir" }, 400);
 
   let token: string;
-  try { token = await googleToken(); }
+  try { token = await googleToken(admin, user.id); }
   catch (e) { return reply({ code: (e as Any).code || "no_drive", error: (e as Error).message }, 503); }
   try {
     if (!(await carpetaBuena(token))) return reply({ code: "carpeta", error: "La carpeta de tickets no está en 02 - JUAN / 04 - FACTURAS / 01 Tickets: no subo nada" }, 409);

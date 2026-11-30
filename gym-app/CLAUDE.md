@@ -76,7 +76,7 @@ serie; nunca menos de una serie por ejercicio ni se borra la única serie del en
 Los agentes de la app (Entrenador y Dietista) llaman a Claude por `supabase/functions/gym-claude` (modelo en
 `MODEL`). Si cambias esa función, despliégala en Supabase con el mismo código que queda en el repo.
 
-## Revisar los datos (MCP de Supabase, proyecto `eqwhiguptakmuuihpjpu`)
+## Revisar los datos (MCP de Supabase, proyecto `orgpfnqjueaukryzdoan`)
 
 ```sql
 -- últimas sesiones de los dos

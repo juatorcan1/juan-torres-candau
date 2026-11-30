@@ -3,7 +3,7 @@
 # más el inicio de sesión de src/web/. Sale en web/index.html.
 set -euo pipefail
 cd "$(dirname "$0")"
-SUPABASE_URL="https://eqwhiguptakmuuihpjpu.supabase.co"
+SUPABASE_URL="https://orgpfnqjueaukryzdoan.supabase.co"
 SUPABASE_KEY="${GYM_SUPABASE_KEY:-$(cat src/web/supabase-publishable-key.txt)}"
 mkdir -p web
 {

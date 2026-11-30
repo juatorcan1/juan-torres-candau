@@ -1,8 +1,10 @@
 # Repositorio de Juan Torres Candau
 
-Tres apps web personales, cada una en su carpeta, que comparten el proyecto de Supabase `senda-memoria`
-(id `eqwhiguptakmuuihpjpu`, plan Pro). Ese proyecto es también el de Senda (la empresa): **solo se tocan las
-tablas, funciones y Edge Functions con el prefijo de cada app** (`gym_*`, `entreno_*`, `cuentas_*`).
+Tres apps web personales, cada una en su carpeta, que comparten el proyecto de Supabase `juan-personal`
+(id `orgpfnqjueaukryzdoan`, organización `juatorcan1`, plan Pro). Es un proyecto solo de Juan: el 30/11/2026 se
+mudaron aquí desde `senda-memoria` (el proyecto de Senda, la empresa), con sus usuarios, historial, copias y
+tickets, y ya no queda nada de estas apps allí. Cada app usa **tablas, funciones y Edge Functions con su
+prefijo** (`gym_*`, `entreno_*`, `cuentas_*`).
 
 | Carpeta | App | Web | Guía |
 |---|---|---|---|

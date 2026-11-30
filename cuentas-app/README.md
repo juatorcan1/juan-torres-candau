@@ -39,7 +39,7 @@ persona paga algo por ti (p. ej. la cuenta del bar), queda en negativo y aparece
 
 **Web con contraseña** (la que se usa): https://juatorcan1.github.io/juan-torres-candau/cuentas/
 - Usuario y contraseña: los mismos del gimnasio (usuario `juan`). La contraseña se cambia desde la app y cambia en las dos.
-- Datos en Supabase (proyecto `senda-memoria`), aparte de Senda y del gimnasio:
+- Datos en Supabase (proyecto `juan-personal`), aparte de Senda y del gimnasio:
   - `cuentas_usuarios`: quién puede entrar (sólo Juan).
   - `cuentas_docs`: documentos JSON — `movs/<AAAA-MM>` (los movimientos de cada mes), `config/cuentas`,
     `config/categorias`, `config/prefs`, `anios/<AAAA>` (fijos, presupuesto y objetivos de cada ejercicio).

@@ -3,7 +3,7 @@
 # más la entrada con contraseña de src/web/. Sale en web/index.html.
 set -euo pipefail
 cd "$(dirname "$0")"
-SUPABASE_URL="https://eqwhiguptakmuuihpjpu.supabase.co"
+SUPABASE_URL="https://orgpfnqjueaukryzdoan.supabase.co"
 # La clave publicable (la que puede ir en una web) es la misma del gimnasio.
 SUPABASE_KEY="${CJ_SUPABASE_KEY:-$(cat ../gym-app/src/web/supabase-publishable-key.txt)}"
 mkdir -p web

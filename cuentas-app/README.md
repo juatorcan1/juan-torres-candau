@@ -51,9 +51,10 @@ persona paga algo por ti (p. ej. la cuenta del bar), queda en negativo y aparece
 - **Tickets en Google Drive**, como en Senda: cada ticket que se guarda se archiva también en
   `G:\Mi unidad\02 - JUAN\04 - FACTURAS\01 Tickets\<año>\<Nº TRIMESTRE>` en PDF (las fotos se pasan a PDF) y
   con el nombre de Senda `AAAAMMDD_PROVEEDOR_IMPORTE€_NUMERO.pdf` (las reglas de `factura_nombre.py`). Lo hace la
-  Edge Function `supabase/functions/cuentas-drive`, con el mismo permiso de Google que la Tía Senda: secretos
-  `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` y `GOOGLE_OAUTH_REFRESH_TOKEN` en las Edge Functions de
-  Supabase. En Dinero → «Tickets en Drive» se ve cuántos están subidos y se suben los que falten. Si corriges
+  Edge Function `supabase/functions/cuentas-drive`, con un permiso de Google propio de Juan (proyecto de Google Cloud `juan-apps-personales`, desde el 30/11/2026; ya no usa el de la Tía Senda): secretos
+  `GOOGLE_OAUTH_CLIENT_ID` y `GOOGLE_OAUTH_CLIENT_SECRET` en las Edge Functions de Supabase, y el refresh token en
+  `cuentas_secretos` (nombre `google_drive`), donde lo deja `cuentas-drive-autorizar` tras el consentimiento de Juan
+  (o en el secreto `GOOGLE_OAUTH_REFRESH_TOKEN`, si se prefiere). En Dinero → «Tickets en Drive» se ve cuántos están subidos y se suben los que falten. Si corriges
   un gasto ya subido (fecha, importe o dónde), el PDF de Drive cambia de nombre y, si toca, de carpeta.
   **Sin repetidos**: al guardar un ticket que parece ya apuntado (mismo número, o mismo día, importe y sitio) la
   web avisa y sólo lo guarda si se confirma; en Drive no se sube un fichero si en la carpeta ya hay uno con ese

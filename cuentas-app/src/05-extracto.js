@@ -120,7 +120,10 @@ function markDups(){
     if (same) { r.dup = "Ya estaba importado."; r.sel = false; continue; }
     // apuntado antes con un ticket, dictado o a mano
     const dd = d => Math.abs((parseISO(d) - parseISO(r.fecha)) / 864e5);
-    const cand = MOVS.filter(m => m.origen !== "extracto" && !m.banco && !used.has(m.id) && m.tipo === tipo && Math.abs(num(m.total) - tot) < 0.01 && dd(m.fecha) <= 4 && (!m.cuenta || m.cuenta === acc || (tipo === "traspaso" && m.destino === acc)))
+    // lo apuntado con un pago mixto casa por lo que salió de esta cuenta, no por el total del ticket
+    const cand = MOVS.filter(m => m.origen !== "extracto" && !m.banco && !used.has(m.id) && m.tipo === tipo && dd(m.fecha) <= 4
+      && (m.pagado && m.pagado.length ? Math.abs(pagoEn(m, acc) - tot) < 0.01
+        : Math.abs(num(m.total) - tot) < 0.01 && (!m.cuenta || m.cuenta === acc || (tipo === "traspaso" && m.destino === acc))))
       .sort((a, b) => dd(a.fecha) - dd(b.fecha));
     if (cand.length) { used.add(cand[0].id); r.match = cand[0].id; r.sel = false; r.dup = `Ya lo tenías: ${movTitle(cand[0])} del ${shortDate(cand[0].fecha)}. Se queda el tuyo.`; }
   }

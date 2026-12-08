@@ -1,7 +1,7 @@
 /* ================= editor de un movimiento ================= */
 const DRAFTS = {};   // clave -> borrador
 function newDraft(extra = {}){
-  return Object.assign({ tipo: "gasto", fecha: toISO(NOW), total: "", cuenta: defaultAccount(), destino: "", comercio: "", nota: "", lineas: [{ concepto: "", cat: "", importe: "" }], ticket: null, origen: "mano", revisar: false }, extra);
+  return Object.assign({ tipo: "gasto", fecha: toISO(NOW), total: "", cuenta: defaultAccount(), pagado: null, destino: "", comercio: "", nota: "", lineas: [{ concepto: "", cat: "", importe: "" }], ticket: null, origen: "mano", revisar: false }, extra);
 }
 function defaultAccount(){
   const p = cfg.prefs && cfg.prefs.cuentaHabitual;
@@ -21,6 +21,16 @@ function repetido(d){
   )) || null;
 }
 function linesSum(d){ return r2(sum((d.lineas || []).map(l => num(l.importe)))); }
+// «Pagado con»: una cuenta, o varias si el ticket se pagó en parte con una y en parte con otra (40 € con la
+// tarjeta y 44 € en efectivo). Los pagos tienen que sumar el total.
+const partido = d => Array.isArray(d.pagado) && d.pagado.length > 1;
+function pagosSum(d){ return r2(sum((d.pagado || []).map(p => num(p.importe)))); }
+function pagoField(key, d){
+  const t = d.tipo, lab = t === "traspaso" ? "Sale de" : t === "ingreso" ? "Entra en" : "Pagado con";
+  if (t === "traspaso" || !partido(d))
+    return `<div class="f"><label for="${key}-cuenta">${lab}</label><select id="${key}-cuenta" data-k="cuenta">${accOptions(d.cuenta, true)}</select>${t === "traspaso" ? "" : `<button type="button" class="btn sm ghost pg-split" data-pgsplit="${key}">Partir el pago</button>`}</div>`;
+  return `<div class="f wide"><span class="lab">${lab} <small>(en dos o más cuentas)</small></span><div class="lines">${d.pagado.map((p, i) => `<div class="pg-row"><select data-pi="${i}" data-pk="cuenta" aria-label="Cuenta">${accOptions(p.cuenta, true)}</select><input class="n" data-pi="${i}" data-pk="importe" inputmode="decimal" value="${esc(p.importe === "" || p.importe == null ? "" : String(p.importe).replace(".", ","))}" placeholder="0,00" aria-label="Importe"><button type="button" class="x" data-pgdel="${i}" aria-label="Quitar este pago">×</button></div>`).join("")}</div><div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-pgadd="${key}">+ Otra forma de pago</button><button type="button" class="btn sm ghost" data-pgone="${key}">Un solo pago</button></div><div class="sumcheck" id="${key}-pgsum"></div></div>`;
+}
 function editorHTML(key){
   const d = DRAFTS[key]; if (!d) return "";
   const t = d.tipo;
@@ -38,7 +48,7 @@ function editorHTML(key){
       <div class="f wide"><span class="lab">Qué es</span><div class="seg" role="group"><button type="button" data-edtipo="gasto" aria-pressed="${t === "gasto"}">Gasto</button><button type="button" data-edtipo="ingreso" aria-pressed="${t === "ingreso"}">Ingreso</button><button type="button" data-edtipo="traspaso" aria-pressed="${t === "traspaso"}">Paso entre mis cuentas</button></div></div>
       <div class="f"><label for="${key}-fecha">Fecha</label><input type="date" id="${key}-fecha" data-k="fecha" value="${esc(d.fecha || "")}"></div>
       <div class="f"><label for="${key}-total">Total €</label><input id="${key}-total" data-k="total" inputmode="decimal" value="${esc(d.total === "" ? "" : String(d.total).replace(".", ","))}" placeholder="0,00"></div>
-      <div class="f"><label for="${key}-cuenta">${t === "traspaso" ? "Sale de" : t === "ingreso" ? "Entra en" : "Pagado con"}</label><select id="${key}-cuenta" data-k="cuenta">${accOptions(d.cuenta, true)}</select></div>
+      ${pagoField(key, d)}
       ${t === "traspaso" ? `<div class="f"><label for="${key}-destino">Va a</label><select id="${key}-destino" data-k="destino">${accOptions(d.destino, true)}</select></div>` : `<div class="f"><label for="${key}-comercio">${t === "ingreso" ? "De quién" : "Dónde"}</label><input id="${key}-comercio" data-k="comercio" value="${esc(d.comercio)}" placeholder="${t === "ingreso" ? "Empresa, Hacienda…" : "Mercadona, Repsol…"}"></div>`}
     </div></div>`;
   if (t !== "traspaso") {
@@ -53,7 +63,7 @@ function editorHTML(key){
     const val = pc ? d.partePct : d.parte;
     h += `<div class="f parte"><label for="${key}-parte">Mi parte (${pc ? "%" : "€"}) <small>(si sólo pagaste o tomaste una parte del ticket)</small></label><div class="parte-in"><input id="${key}-parte" data-k="${pc ? "partePct" : "parte"}" inputmode="decimal" value="${esc(val === "" || val == null ? "" : typeof val === "number" ? (pc ? NFPCT : NF2).format(val) : val)}" placeholder="${pc ? "100" : "todo"}"><div class="seg" role="group" aria-label="Mi parte en"><button type="button" data-partemodo="eur" aria-pressed="${!pc}">€</button><button type="button" data-partemodo="pct" aria-pressed="${pc}">%</button></div></div>`;
     if (pc) h += `<div class="chips sm" style="margin-top:6px">${[[50, "La mitad"], [100 / 3, "Un tercio"], [25, "Un cuarto"]].map(([v, n]) => `<button type="button" data-partepct="${v}" aria-pressed="${Math.abs(pp - r2(v)) < 0.005}">${n} · ${NFPCT.format(v)} %</button>`).join("")}</div>`;
-    else if (d.pagos && d.pagos.length > 1) h += `<div class="small" style="margin-top:6px">Se pagó en varias veces. ¿Cuál fue lo tuyo?</div><div class="chips sm" style="margin-top:4px">${d.pagos.map(p => `<button type="button" data-parte="${p.importe}" aria-pressed="${Math.abs(parte - p.importe) < 0.005}">${esc(cap(p.forma || "pago"))} ${esc(NF2.format(p.importe))} €</button>`).join("")}</div>`;
+    else if (d.pagos && d.pagos.length > 1 && !partido(d)) h += `<div class="small" style="margin-top:6px">Se pagó en varias veces. ¿Cuál fue lo tuyo?</div><div class="chips sm" style="margin-top:4px">${d.pagos.map(p => `<button type="button" data-parte="${p.importe}" aria-pressed="${Math.abs(parte - p.importe) < 0.005}">${esc(cap(p.forma || "pago"))} ${esc(NF2.format(p.importe))} €</button>`).join("")}</div>`;
     h += `<div class="small muted" id="${key}-parteinfo" style="margin-top:6px">${parteInfo(d)}</div></div>`;
   } else if (d.ticketTotal) h += `<p class="small muted" style="margin:0">Es tu parte de un ticket de ${eur(d.ticketTotal)}.</p>`;
   h += `<div class="f"><label for="${key}-nota">Nota <small>(opcional)</small></label><input id="${key}-nota" data-k="nota" value="${esc(d.nota)}"></div>`;
@@ -80,6 +90,13 @@ function paintSum(key){
     info.innerHTML = parteInfo(d);
     info.parentNode.querySelectorAll("[data-partepct]").forEach(b => b.setAttribute("aria-pressed", Math.abs(pctIn(d.partePct) - r2(+b.dataset.partepct)) < 0.005));
   }
+  const pb = document.getElementById(key + "-pgsum");
+  if (d && pb) {
+    const tot = r2(Math.abs(num(d.total)) || linesSum(d)), ps = pagosSum(d), pd = r2(tot - ps);
+    if (!tot) { pb.className = "sumcheck"; pb.innerHTML = `<span>Pon el total.</span>`; }
+    else if (Math.abs(pd) < 0.01) { pb.className = "sumcheck ok"; pb.innerHTML = `<span>Cuadra: los pagos suman el total.</span>`; }
+    else { pb.className = "sumcheck bad"; pb.innerHTML = `<span>${pd > 0 ? "Faltan" : "Sobran"} <b class="num">${eur(Math.abs(pd))}</b> en las formas de pago.</span><button type="button" class="btn sm" data-pgfix="${key}">${pd > 0 ? "Poner lo que falta" : "Ajustar el último"}</button>`; }
+  }
   const box = document.getElementById(key + "-sum"); if (!d || !box) return;
   const tot = num(d.total), s = linesSum(d), empties = d.lineas.filter(l => l.importe === "" || l.importe == null).length;
   if (empties === 1 && tot) { box.className = "sumcheck ok"; box.innerHTML = `<span>La línea sin importe se lleva lo que falta: <b class="num">${eur(tot - s)}</b></span>`; return; }
@@ -92,6 +109,7 @@ function paintSum(key){
 function readEd(key, el){
   const d = DRAFTS[key]; if (!d || !el) return;
   if (el.dataset.k) d[el.dataset.k] = el.value;
+  else if (el.dataset.pi != null) { const p = d.pagado && d.pagado[+el.dataset.pi]; if (p) p[el.dataset.pk] = el.value; }
   else if (el.dataset.li != null) {
     const l = d.lineas[+el.dataset.li]; if (l) l[el.dataset.lk] = el.value;
     if (el.dataset.lk === "cat" && d.pregunta && +el.dataset.li === d.pregunta.linea) d.pregunta = null;   // elegida a mano: ya está contestada
@@ -115,6 +133,11 @@ function draftToMov(d){
     for (const l of lineas) if (l.importe == null) l.importe = 0;
   }
   if (!total) return { err: "Falta el total." };
+  if (d.tipo !== "traspaso" && partido(d)) {
+    if (d.pagado.some(p => !p.cuenta)) return { err: "Di con qué cuenta se pagó cada parte." };
+    const ps = pagosSum(d);
+    if (Math.abs(ps - total) >= 0.01) return { err: `Los pagos suman ${eur(ps)} y el total es ${eur(total)}.` };
+  }
   if (d.tipo === "traspaso") {
     if (!d.cuenta || !d.destino) return { err: "Di de qué cuenta sale y a cuál va." };
     if (d.cuenta === d.destino) return { err: "La cuenta de salida y la de llegada son la misma." };
@@ -138,7 +161,7 @@ function draftToMov(d){
       m.lineas = m.lineas.map(l => ({ ...l, importe: r2(l.importe * f) }));
       const res = r2(parte - linesSum(m));
       if (Math.abs(res) >= 0.005 && m.lineas.length) { const big = m.lineas.slice().sort((a, b) => b.importe - a.importe)[0]; big.importe = r2(big.importe + res); }
-      m.ticketTotal = m.total; m.total = parte;
+      m.ticketTotal = m.total; m.total = parte; m.pagado = null;
       const aviso = `Mi parte${parteModo(d) === "pct" ? ` (${NFPCT.format(pctIn(d.partePct))} %)` : ""} de un ticket de ${eur(m.ticketTotal)}`;
       m.nota = (m.nota ? m.nota + " · " : "") + aviso;
     }
@@ -192,7 +215,9 @@ function cambios(a, b){
     if (v === undefined || igual(a[k], v) || (vacio(a[k]) && vacio(v))) continue;
     out[k] = isObjM(a[k]) && isObjM(v) ? cambios(a[k], v) : v;
   }
-  if ("total" in out || "lineas" in out || "ticketTotal" in out) for (const k of ["total", "lineas", "ticketTotal"]) if (b[k] !== undefined) out[k] = b[k];
+  // el importe, las líneas y el reparto del pago van juntos; y la cuenta, con el reparto (sale de él)
+  for (const g of [["total", "lineas", "ticketTotal", "pagado"], ["pagado", "cuenta"]])
+    if (g.some(k => k in out)) for (const k of g) if (b[k] !== undefined) out[k] = b[k];
   return out;
 }
 // Un movimiento que ya estaba se manda como lo que ha cambiado: si en otro móvil se ha cambiado otra cosa del
@@ -413,6 +438,14 @@ function guessAccount(o, origen){
   if (origen === "ticket" && cashAccount()) return cashAccount();
   return defaultAccount();
 }
+function bankAccount(){ const b = cuentas().find(c => c.tipo === "banco"); return b ? b.id : defaultAccount(); }
+// La cuenta de cada pago del pie del ticket: el efectivo, la tarjeta que acabe en esas cifras, o el banco de siempre
+function cuentaDePago(p, o){
+  if (String((p && p.forma) || "").toLowerCase() === "efectivo") return cashAccount() || defaultAccount();
+  const fin = String((p && p.tarjetaFinal) || (o && o.tarjeta_final) || "").replace(/\D/g, "");
+  if (fin) { const c = cuentas().find(c => String(c.tarjetas || "").split(/[^0-9]+/).includes(fin)); if (c) return c.id; }
+  return bankAccount();
+}
 // La pregunta de la IA cuando duda de una categoría: sólo con opciones que existan
 function preguntaDe(p, tipo, nLineas){
   if (!p || typeof p !== "object" || !String(p.texto || "").trim()) return null;
@@ -433,7 +466,14 @@ function iaToDraft(o, origen){
   const aMano = String(o.manuscrito || "").trim().slice(0, 400);
   if (aMano) notes.push("Lo escrito a mano está en la nota.");
   const conf = num(o.confianza);
+  const pagos = (Array.isArray(o.pagos) ? o.pagos : []).map(p => ({ forma: String(p && p.forma || "").slice(0, 20), importe: r2(Math.abs(num(p && p.importe))), tarjetaFinal: String(p && p.tarjeta_final || "").replace(/\D/g, "").slice(-4) })).filter(p => p.importe > 0).slice(0, 8);
+  // el ticket dice que se pagó en dos o más cuentas y las partes suman el total: se reparte solo
+  const tot = r2(Math.abs(num(o.total)));
+  const mixto = tipo !== "traspaso" && pagos.length > 1 && tot > 0 && Math.abs(r2(sum(pagos.map(p => p.importe))) - tot) < 0.01
+    ? pagos.map(p => ({ cuenta: cuentaDePago(p, o), importe: p.importe })) : null;
+  if (mixto) notes.push("Se pagó con más de una cuenta: lo he repartido, mira que sean las tuyas.");
   return newDraft({
+    pagado: mixto,
     tipo, fecha: fecha || toISO(NOW), total: o.total == null ? "" : r2(Math.abs(num(o.total))),
     cuenta: tipo === "traspaso" ? (cuenta(o.cuenta) ? o.cuenta : defaultAccount()) : guessAccount(o, origen),
     destino: tipo === "traspaso" ? (cuenta(o.destino) ? o.destino : (String(o.destino || "").toLowerCase().includes("efectivo") ? cashAccount() : "")) : "",
@@ -442,7 +482,7 @@ function iaToDraft(o, origen){
     lineas: lineas.length ? lineas : [{ concepto: "", cat: "", importe: "" }],
     iaNote: notes.length ? notes.join(" ") : (conf && conf < 0.6 ? "La IA no lo ha tenido del todo claro: repásalo." : ""),
     pregunta: preguntaDe(o.pregunta, tipo, lineas.length),
-    pagos: (Array.isArray(o.pagos) ? o.pagos : []).map(p => ({ forma: String(p && p.forma || "").slice(0, 20), importe: r2(Math.abs(num(p && p.importe))) })).filter(p => p.importe > 0).slice(0, 8)
+    pagos
   });
 }
 
@@ -488,7 +528,7 @@ async function shrink(file){
 }
 function ticketPrompt(extraText){
   return `Eres el contable personal de Juan (España). Te paso ${extraText ? "el texto de una factura o ticket" : "la foto de un ticket o factura"} de sus cuentas PERSONALES. Léelo y devuelve SOLO un objeto JSON, sin nada más:
-{"tipo":"gasto"|"ingreso","comercio":texto o null,"razon_social":texto o null,"cif":texto o null,"numero":texto o null,"fecha":"AAAA-MM-DD" o null,"total":número o null,"pago":"tarjeta"|"efectivo"|"bizum"|"transferencia"|"domiciliado"|null,"tarjeta_final":"4 cifras" o null,"lineas":[{"concepto":texto,"cat":id,"importe":número}],"confianza":número de 0 a 1,"dudas":texto o null,"manuscrito":texto o null,"pagos":[{"forma":"tarjeta"|"efectivo"|"bizum"|"otro","importe":número}],"pregunta":null o {"linea":número de línea empezando en 0,"texto":texto,"opciones":[{"etiqueta":texto,"cat":id}]}}
+{"tipo":"gasto"|"ingreso","comercio":texto o null,"razon_social":texto o null,"cif":texto o null,"numero":texto o null,"fecha":"AAAA-MM-DD" o null,"total":número o null,"pago":"tarjeta"|"efectivo"|"bizum"|"transferencia"|"domiciliado"|null,"tarjeta_final":"4 cifras" o null,"lineas":[{"concepto":texto,"cat":id,"importe":número}],"confianza":número de 0 a 1,"dudas":texto o null,"manuscrito":texto o null,"pagos":[{"forma":"tarjeta"|"efectivo"|"bizum"|"otro","importe":número,"tarjeta_final":"4 cifras" o null}],"pregunta":null o {"linea":número de línea empezando en 0,"texto":texto,"opciones":[{"etiqueta":texto,"cat":id}]}}
 
 Reglas:
 - No inventes. Lo que no se lea, null. Si no es un ticket ni una factura, pon confianza 0 y explícalo en "dudas".
@@ -508,7 +548,7 @@ ${learnedForIA()}
 - El total es lo que cuesta la compra. «Efectivo», «Entregado» o «Pagado» es lo que dio el cliente, y «Cambio» o «Devolución efectivo» es la vuelta: no son el total ni otro gasto. Si pone «Efectivo», el pago es "efectivo".
 - "tarjeta_final" SÓLO si se pagó con tarjeta bancaria. La tarjeta de socio, de puntos o de fidelización de la tienda (Decathlon, Carrefour Club, Mercadona…) no es la forma de pago: no la pongas.
 - "manuscrito": todo lo que esté ESCRITO A MANO en el papel (con bolígrafo, lápiz o rotulador, no lo impreso), copiado tal cual y en el orden en que aparece: para qué fue, con quién, una obra, un nombre, «pagado», una cuenta hecha a mano… Si es difícil de leer, pon lo que se entienda y marca lo dudoso con «(?)». Si no hay nada escrito a mano, null. Si a mano se ha añadido una propina, súmala al total en una línea aparte «Propina» con la categoría del resto y dilo en "dudas".
-- "pagos": cada pago que sale al pie del ticket, por separado (si se pagó con varias tarjetas y efectivo, uno por cada uno). Al efectivo réstale el cambio: «Efectivo 20,00 / Cambio 1,30» es un pago de 18,70 en efectivo. Si sólo hay un pago o no se ve, [].
+- "pagos": cada pago que sale al pie del ticket, por separado (si se pagó con varias tarjetas y efectivo, uno por cada uno), con las 4 últimas cifras de la tarjeta de ese pago en "tarjeta_final" si salen. Al efectivo réstale el cambio: «Efectivo 20,00 / Cambio 1,30» es un pago de 18,70 en efectivo. Mira bien el pie: muchos tickets parten el cobro («Tarjeta 40,00» y «Efectivo 44,00»); ponlos los dos y que sumen el total. Si sólo hay un pago o no se ve, [].
 - En una «factura simplificada» el "numero" es su número (p. ej. V2026036400100040626).
 - Fechas de España: 03/09/26 es el 3 de septiembre de 2026; 21/8/2026 es el 21 de agosto. Hoy es ${toISO(NOW)}.${extraText ? "\n\nTexto del papel:\n" + extraText.slice(0, 40000) : ""}`;
 }

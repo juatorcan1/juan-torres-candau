@@ -184,7 +184,8 @@ function movSub(m){
   else {
     const cs = [...new Set(splits(m).map(s => s.cat ? catName(s.cat) : "Sin categoría"))];
     parts.push(cs.slice(0, 3).join(" · ") + (cs.length > 3 ? " …" : ""));
-    const c = cuenta(m.cuenta); if (c) parts.push(c.nombre);
+    const ns = cuentasDe(m).map(id => (cuenta(id) || {}).nombre).filter(Boolean);
+    if (ns.length) parts.push(ns.join(" + "));
   }
   return parts.join(" · ");
 }
@@ -199,7 +200,7 @@ function filteredMovs(){
     if (!m.fecha.startsWith(Y + "-")) return false;
     if (mf.mes !== "" && parseISO(m.fecha).getMonth() !== +mf.mes) return false;
     if (mf.tipo && m.tipo !== mf.tipo) return false;
-    if (mf.cuenta && m.cuenta !== mf.cuenta && m.destino !== mf.cuenta) return false;
+    if (mf.cuenta && !tocaCuenta(m, mf.cuenta)) return false;
     if (mf.rev && !m.revisar) return false;
     if (mf.grupo) { const [t, g] = mf.grupo.split(":"); if (m.tipo !== t || !splits(m).some(s => (s.cat ? catGroup(s.cat) : "_sin") === g)) return false; }
     if (q && !norm(m.comercio + " " + m.nota + " " + (m.lineas || []).map(l => l.concepto + " " + catName(l.cat)).join(" ")).includes(q)) return false;

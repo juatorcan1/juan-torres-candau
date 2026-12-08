@@ -13,6 +13,14 @@ Abajo hay cinco botones, y uno redondo (＋) para apuntar:
   (con atajos para la mitad, un tercio y un cuarto; se recuerda cómo la pusiste la última vez). También puedes tocar
   cuál de los pagos fue el tuyo, si se pagó en varias veces. El gasto es tu parte, cada línea en proporción, y el
   ticket entero se archiva igual.
+- **Pago mixto** (un ticket pagado con dos cuentas): en el editor, debajo de «Pagado con», «Partir el pago»
+  pone una fila por forma de pago (cuenta + importe), con su cuadre: los pagos tienen que sumar el total o no
+  se guarda. Si el ticket lo dice al pie («Tarjeta 40,00» y «Efectivo 44,00»), la IA lo reparte sola: el
+  efectivo a la cuenta de efectivo y cada tarjeta a la cuenta cuyas «tarjetas» acaben en esas cifras. En el
+  movimiento queda `pagado: [{cuenta, importe}]`; cada cuenta se lleva sólo lo suyo en su saldo, en el filtro
+  por cuenta, en el Excel y al casar el extracto del banco (casa por lo que salió de esa cuenta, no por el
+  total del ticket). `cuenta` se queda con el pago mayor, que es lo que se enseña de un vistazo. Si sólo una
+  parte del ticket es tuya («Mi parte»), no hay reparto: el gasto es tu parte y sale de una sola cuenta.
 - **En qué se va**: gastos e ingresos por grupos y categorías, presupuesto y la curva del año. La caza va en su
   propio grupo (cartuchos, licencias, coto y monterías, armero, ropa y equipo, perros, viajes), y las bodas a las
   que vas también (regalo o sobre, traje y complementos, viaje y alojamiento, despedidas, peluquería).
@@ -93,6 +101,8 @@ persona paga algo por ti (p. ej. la cuenta del bar), queda en negativo y aparece
     en las listas con `id` (cuentas, fijos, objetivos, categorías) se mezcla elemento a elemento. Si los dos
     cambian lo mismo, gana el último.
   - Lo prueba `node pruebas/guardado.mjs` (después de `./build-web.sh`), que también corre en «Comprobaciones».
+  - El pago mixto lo prueban `node pruebas/pago-mixto.mjs` (las cuentas, sin navegador) y
+    `node pruebas/pago-mixto-web.mjs` (el editor entero en Chromium); también en «Comprobaciones».
   - El Artifact de Claude guarda como siempre (su base de datos es aparte y de un solo sitio).
 - **Copias de seguridad**:
   - En Dinero → Cuentas, «Descargar en Excel» y «Descargar la copia completa», a mano.

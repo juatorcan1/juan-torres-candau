@@ -72,11 +72,32 @@ document.addEventListener("click", async e => {
   if (ds.tomano) { const j = JOBS.find(x => x.key === ds.tomano); if (j) { DRAFTS[j.key] = newDraft({ origen: "ticket" }); if (j.files && j.files[0] && /^image\//.test(j.files[0].type)) { const b = await shrink(j.files[0]); DRAFTS[j.key].blob = b; DRAFTS[j.key].ticketUrl = URL.createObjectURL(b); } jobUpdate(j.key, { state: "listo" }); } return; }
 
   // editor de movimiento
-  const k = edKey(t) || ds.edsave || ds.eddel || ds.eddrop || ds.fixtotal || ds.fixrest;
+  const k = edKey(t) || ds.edsave || ds.eddel || ds.eddrop || ds.fixtotal || ds.fixrest || ds.pgsplit || ds.pgadd || ds.pgone || ds.pgfix;
   if (k && DRAFTS[k]) {
     const d = DRAFTS[k];
     if (ds.edtipo) { if (d.tipo !== ds.edtipo) { d.tipo = ds.edtipo; d.lineas = d.lineas.map(l => ({ ...l, cat: CATIDX[l.cat] && CATIDX[l.cat].tipo === d.tipo ? l.cat : "" })); if (d.tipo === "traspaso" && !d.destino) d.destino = cuentas().find(c => c.id !== d.cuenta) ? cuentas().find(c => c.id !== d.cuenta).id : ""; repaintEditor(k); } return; }
-    if (ds.parte != null && !ds.edsave) { d.parteModo = "eur"; d.parte = num(d.parte) === num(ds.parte) ? "" : num(ds.parte); return repaintEditor(k); }
+    if (ds.parte != null && !ds.edsave) { d.parteModo = "eur"; d.parte = num(d.parte) === num(ds.parte) ? "" : num(ds.parte); d.pagado = null; return repaintEditor(k); }
+    // pago mixto: parte con una cuenta y parte con otra
+    if (ds.pgsplit) {
+      const tot = r2(Math.abs(num(d.total)) || linesSum(d));
+      const otra = (cuentas().find(c => c.id !== d.cuenta) || {}).id || "";
+      // lo que dice el ticket, si lo dice; si no, la cuenta de ahora y otra, por repartir
+      d.pagado = d.pagos && d.pagos.length > 1 && Math.abs(r2(sum(d.pagos.map(p => num(p.importe)))) - tot) < 0.01
+        ? d.pagos.map(p => ({ cuenta: cuentaDePago(p, {}), importe: r2(num(p.importe)) }))
+        : [{ cuenta: d.cuenta || defaultAccount(), importe: "" }, { cuenta: otra, importe: "" }];
+      d.parte = ""; d.partePct = "";
+      return repaintEditor(k);
+    }
+    if (ds.pgone) { d.pagado = null; return repaintEditor(k); }
+    if (ds.pgadd) { (d.pagado = d.pagado || []).push({ cuenta: "", importe: "" }); return repaintEditor(k); }
+    if (ds.pgdel != null) { if (d.pagado) d.pagado.splice(+ds.pgdel, 1); if (!d.pagado || d.pagado.length < 2) d.pagado = null; return repaintEditor(k); }
+    if (ds.pgfix) {
+      const tot = r2(Math.abs(num(d.total)) || linesSum(d)), diff = r2(tot - pagosSum(d));
+      const ps = d.pagado || [];
+      const vacia = ps.find(p => !num(p.importe)) || ps[ps.length - 1];
+      if (vacia) vacia.importe = r2(num(vacia.importe) + diff);
+      return repaintEditor(k);
+    }
     if (ds.partepct != null) { const v = +ds.partepct; d.partePct = Math.abs(pctIn(d.partePct) - r2(v)) < 0.005 ? "" : v; return repaintEditor(k); }
     if (ds.partemodo) {
       if (parteModo(d) !== ds.partemodo) {
@@ -217,7 +238,7 @@ let qT;
 document.addEventListener("input", e => {
   const el = e.target;
   const k = edKey(el);
-  if (k && DRAFTS[k]) { readEd(k, el); if (el.dataset.lk === "importe" || /^(total|parte|partePct)$/.test(el.dataset.k || "")) paintSum(k); return; }
+  if (k && DRAFTS[k]) { readEd(k, el); if (el.dataset.lk === "importe" || el.dataset.pk === "importe" || /^(total|parte|partePct)$/.test(el.dataset.k || "")) paintSum(k); return; }
   if (el.id === "mf-q") { mf.q = el.value; mf.limit = 200; clearTimeout(qT); qT = setTimeout(renderView, 250); return; }
   if (el.dataset.pres) return presInput(el);
 });

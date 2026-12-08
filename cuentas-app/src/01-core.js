@@ -180,14 +180,35 @@ function accOptions(sel, withNone){
 
 /* ================= movimientos ================= */
 // Un movimiento: {id, fecha, tipo gasto|ingreso|traspaso, cuenta, destino, comercio, nota, total, lineas[{concepto,cat,importe}], origen, ticket, revisar, creado, banco,
-//   factura {proveedor, cif, numero} (lo que lee la IA para el nombre en Drive), drive {fileId, nombre, ruta, enlace} (si ya está en Drive)}
+//   factura {proveedor, cif, numero} (lo que lee la IA para el nombre en Drive), drive {fileId, nombre, ruta, enlace} (si ya está en Drive),
+//   pagado [{cuenta, importe}] (pago mixto: lo que se pagó con cada cuenta, si fue más de una; si no, null y vale `cuenta`)}
+// Pago mixto: dos o más cuentas en un mismo ticket (40 € con la tarjeta y 44 € en efectivo). Las partes suman
+// el total (la última se ajusta si no cuadra) y `cuenta` se queda con la mayor, que es la que se enseña de un vistazo.
+function limpiaPagado(lista, tipo, total){
+  if (tipo === "traspaso" || !Array.isArray(lista)) return null;
+  const l = [];
+  for (const p of lista) {
+    const cid = String((p && p.cuenta) || ""), v = r2(Math.abs(num(p && p.importe)));
+    if (!cid || !v) continue;
+    const ya = l.find(x => x.cuenta === cid);   // dos veces la misma cuenta: se juntan en una
+    if (ya) ya.importe = r2(ya.importe + v); else if (l.length < 6) l.push({ cuenta: cid, importe: v });
+  }
+  if (l.length < 2) return null;
+  const d = r2(total - l.reduce((s, p) => s + p.importe, 0));
+  if (Math.abs(d) >= 0.01) l[l.length - 1].importe = r2(l[l.length - 1].importe + d);
+  const out = l.filter(p => p.importe > 0);
+  return out.length < 2 ? null : out;
+}
 function cleanMov(m){
   const tipo = ["gasto","ingreso","traspaso"].includes(m.tipo) ? m.tipo : "gasto";
   const lineas = tipo === "traspaso" ? [] : (m.lineas || []).filter(l => l && (num(l.importe) || l.concepto)).map(l => ({ concepto: String(l.concepto || "").slice(0, 120), cat: l.cat || "", importe: r2(num(l.importe)) }));
+  const total = r2(Math.abs(num(m.total)));
+  const pagado = limpiaPagado(m.pagado, tipo, total);
+  const mayor = pagado ? pagado.slice().sort((a, b) => b.importe - a.importe)[0].cuenta : "";
   return {
-    id: m.id || uid(), fecha: m.fecha, tipo, cuenta: m.cuenta || "", destino: tipo === "traspaso" ? (m.destino || "") : "",
+    id: m.id || uid(), fecha: m.fecha, tipo, cuenta: mayor || m.cuenta || "", destino: tipo === "traspaso" ? (m.destino || "") : "", pagado,
     comercio: String(m.comercio || "").slice(0, 80), nota: String(m.nota || "").slice(0, 400),
-    total: r2(Math.abs(num(m.total))), lineas, origen: m.origen || "mano", ticket: m.ticket || null,
+    total, lineas, origen: m.origen || "mano", ticket: m.ticket || null,
     revisar: !!m.revisar, creado: m.creado || Date.now(), banco: m.banco || null, deuda: m.deuda || null,
     factura: m.factura || null, drive: m.drive || null, ticketTotal: m.ticketTotal ? r2(num(m.ticketTotal)) : null
   };
@@ -208,12 +229,20 @@ function splits(m){
   if (Math.abs(rest) >= 0.01) out.push({ cat: "", v: rest });
   return out;
 }
+// Lo que salió (o entró) por una cuenta en un movimiento: su parte, si el pago se partió; si no, el total
+function pagoEn(m, cid){
+  if (m.pagado && m.pagado.length) return r2(sum(m.pagado.filter(p => p.cuenta === cid).map(p => num(p.importe))));
+  return m.cuenta === cid ? r2(num(m.total)) : 0;
+}
+// Las cuentas con las que se pagó un movimiento
+const cuentasDe = m => m.pagado && m.pagado.length ? [...new Set(m.pagado.map(p => p.cuenta))] : (m.cuenta ? [m.cuenta] : []);
+const tocaCuenta = (m, cid) => m.destino === cid || cuentasDe(m).includes(cid);
 // Efecto de un movimiento en una cuenta
 function eff(m, cid){
   const t = num(m.total);
-  if (m.tipo === "gasto") return m.cuenta === cid ? -t : 0;
-  if (m.tipo === "ingreso") return m.cuenta === cid ? t : 0;
-  return (m.destino === cid ? t : 0) - (m.cuenta === cid ? t : 0);
+  if (m.tipo === "traspaso") return (m.destino === cid ? t : 0) - (m.cuenta === cid ? t : 0);
+  const v = pagoEn(m, cid);
+  return m.tipo === "gasto" ? -v : v;
 }
 // Saldo de una cuenta al final del día `iso`. El ancla es el saldo que Juan dijo en una fecha.
 function saldo(c, iso){

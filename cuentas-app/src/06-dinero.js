@@ -107,7 +107,8 @@ function copiaCSV(){
     if (m.tipo === "traspaso") { rows.push([m.fecha, "Traspaso", cn(m.cuenta), cn(m.destino), m.comercio, "", "", "", n(m.total), m.nota]); continue; }
     const sg = m.tipo === "gasto" ? -1 : 1;
     const ls = m.lineas && m.lineas.length ? m.lineas : [{ concepto: "", cat: "", importe: m.total }];
-    for (const l of ls) rows.push([m.fecha, m.tipo === "gasto" ? "Gasto" : "Ingreso", cn(m.cuenta), "", m.comercio, l.concepto, l.cat ? CATIDX[l.cat] ? CATIDX[l.cat].gNombre : "" : "Sin categoría", l.cat ? catName(l.cat) : "Sin categoría", n(sg * num(l.importe)), m.nota]);
+    const cns = cuentasDe(m).map(cn).filter(Boolean).join(" + ");
+    for (const l of ls) rows.push([m.fecha, m.tipo === "gasto" ? "Gasto" : "Ingreso", cns, "", m.comercio, l.concepto, l.cat ? CATIDX[l.cat] ? CATIDX[l.cat].gNombre : "" : "Sin categoría", l.cat ? catName(l.cat) : "Sin categoría", n(sg * num(l.importe)), m.nota]);
   }
   bajar(`cuentas-de-juan-${toISO(NOW)}.csv`, "text/csv;charset=utf-8", "\ufeff" + rows.map(r => r.map(q).join(";")).join("\r\n"));
 }
@@ -173,7 +174,7 @@ function lendHist(c){
   for (const m of MOVS) {
     if (m.tipo === "traspaso" && m.destino === c.id) prestado += num(m.total);
     else if (m.tipo === "traspaso" && m.cuenta === c.id) devuelto += num(m.total);
-    else if (m.tipo === "gasto" && m.cuenta === c.id) { if (esPerdido(m)) perdido += num(m.total); else pagoPorTi += num(m.total); }
+    else if (m.tipo === "gasto" && tocaCuenta(m, c.id)) { const v = pagoEn(m, c.id); if (esPerdido(m)) perdido += v; else pagoPorTi += v; }
     else continue;
     if (!desde || m.fecha < desde) desde = m.fecha;
   }

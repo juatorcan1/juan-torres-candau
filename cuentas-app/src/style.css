@@ -201,6 +201,9 @@ input,select,textarea{min-width:0}
 }
 .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;border-radius:6px;padding:4px}
 .x:hover{color:var(--over);background:var(--surface-2)}
+.pg-row{display:grid;grid-template-columns:minmax(0,1fr) 104px 30px;gap:6px;align-items:center}
+.pg-row input.n{text-align:right;font-family:var(--mono)}
+.pg-split{margin-top:6px;width:100%;white-space:nowrap;padding:6px 8px;font-size:12.5px}
 .sumcheck{font-size:13.5px;padding:8px 10px;border-radius:8px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .sumcheck.ok{background:var(--ok-bg)} .sumcheck.bad{background:var(--warn-bg)}
 .ed-foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center}

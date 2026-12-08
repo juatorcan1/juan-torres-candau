@@ -40,6 +40,10 @@ jobs:
         run: node gym-app/pruebas/guardado.mjs
       - name: Las cuentas no pisan lo guardado desde otro móvil
         run: node cuentas-app/pruebas/guardado.mjs
+      - name: Las cuentas reparten un ticket pagado con dos cuentas
+        run: |
+          node cuentas-app/pruebas/pago-mixto.mjs
+          node cuentas-app/pruebas/pago-mixto-web.mjs
       - name: El plan elige la semana que toca (si se nadó el domingo)
         run: node gym-app/pruebas/plan-domingo.mjs
       - name: El entreno guiado cabe en el móvil sin hacer scroll

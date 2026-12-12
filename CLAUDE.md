@@ -62,4 +62,9 @@ proveedores, abogado, etc.):
 - `guardian-cuentas`: lo mismo para «Las cuentas de Juan» (copias, historial, movimientos rotos o repetidos, tickets
   sin Drive, cuentas que no existen). Solo lee. Corre solo los lunes a las 7:47 (tarea programada «Guardián de las
   cuentas (lunes)»).
+- `agente-coches`: estudia si conviene comprar un coche, nuevo o de ocasión, a nombre de la empresa: depreciación,
+  fiabilidad, coste total, fiscalidad (IVA, Sociedades, retribución en especie), búsqueda en las plataformas y
+  precio justo de un anuncio, con una comparativa y un veredicto. Solo estudia: no contacta con vendedores ni
+  compra nada. El informe va a Juan en la conversación; en el repo no se guardan presupuestos, matrículas ni
+  importes.
 - `revisor-datos`: revisa un diff buscando formas de perder o pisar datos antes de fusionar.

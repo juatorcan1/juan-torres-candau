@@ -58,7 +58,8 @@ function editorHTML(key){
     });
     h += `</div><div class="row"><button type="button" class="btn sm" data-liadd="1">+ Otra categoría</button></div><div class="sumcheck" id="${key}-sum"></div>`;
   }
-  if (t !== "traspaso" && !d.id) {
+  // también al cambiar un movimiento ya guardado, mientras no sea ya la parte de un ticket
+  if (t !== "traspaso" && !d.ticketTotal) {
     const pc = parteModo(d) === "pct", parte = parteEur(d), pp = r2(pctIn(d.partePct));
     const val = pc ? d.partePct : d.parte;
     h += `<div class="f parte"><label for="${key}-parte">Mi parte (${pc ? "%" : "€"}) <small>(si sólo pagaste o tomaste una parte del ticket)</small></label><div class="parte-in"><input id="${key}-parte" data-k="${pc ? "partePct" : "parte"}" inputmode="decimal" value="${esc(val === "" || val == null ? "" : typeof val === "number" ? (pc ? NFPCT : NF2).format(val) : val)}" placeholder="${pc ? "100" : "todo"}"><div class="seg" role="group" aria-label="Mi parte en"><button type="button" data-partemodo="eur" aria-pressed="${!pc}">€</button><button type="button" data-partemodo="pct" aria-pressed="${pc}">%</button></div></div>`;
@@ -156,7 +157,7 @@ function draftToMov(d){
     m.revisar = m.lineas.some(l => !l.cat) || !m.lineas.length || !!d.pregunta;
     // sólo una parte es tuya: el gasto es tu parte (cada línea en proporción) y se guarda el total del papel
     const parte = parteDe(d, m.total);
-    if (!d.id && parte > 0 && parte < m.total - 0.005) {
+    if (!d.ticketTotal && parte > 0 && parte < m.total - 0.005) {
       const f = parte / m.total;
       m.lineas = m.lineas.map(l => ({ ...l, importe: r2(l.importe * f) }));
       const res = r2(parte - linesSum(m));

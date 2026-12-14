@@ -13,6 +13,8 @@ Abajo hay cinco botones, y uno redondo (＋) para apuntar:
   (con atajos para la mitad, un tercio y un cuarto; se recuerda cómo la pusiste la última vez). También puedes tocar
   cuál de los pagos fue el tuyo, si se pagó en varias veces. El gasto es tu parte, cada línea en proporción, y el
   ticket entero se archiva igual.
+  También se puede poner después, al abrir un movimiento ya guardado para cambiarlo (mientras no sea ya la parte
+  de un ticket). Lo prueba `node pruebas/mi-parte.mjs`, que corre en «Comprobaciones».
 - **Pago mixto** (un ticket pagado con dos cuentas): en el editor, debajo de «Pagado con», «Partir el pago»
   pone una fila por forma de pago (cuenta + importe), con su cuadre: los pagos tienen que sumar el total o no
   se guarda. Si el ticket lo dice al pie («Tarjeta 40,00» y «Efectivo 44,00»), la IA lo reparte sola: el

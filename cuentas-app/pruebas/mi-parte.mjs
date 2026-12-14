@@ -7,8 +7,8 @@ import vm from "node:vm";
 
 const lee = f => readFileSync(fileURLToPath(new URL("../src/" + f, import.meta.url)), "utf8");
 const ctx = vm.createContext({ console, document: { documentElement: {} }, window: {}, navigator: {}, localStorage: null });
-vm.runInContext(lee("01-core.js") + "\n" + lee("04-apuntar.js"), ctx);
-const api = vm.runInContext("({ cleanMov, draftToMov, editorHTML, DRAFTS, cambios })", ctx);
+vm.runInContext(lee("01-core.js") + "\n" + lee("04-apuntar.js") + "\n" + lee("03-vistas.js") + "\n" + lee("05-extracto.js"), ctx);
+const api = vm.runInContext("({ cleanMov, draftToMov, editorHTML, DRAFTS, cambios, markDups, EXT, MOVS })", ctx);
 
 let fallos = 0;
 const ok = (c, t, extra = "") => { console.log(`${c ? "✓" : "✗"} ${t}${extra ? ": " + extra : ""}`); if (!c) fallos++; };
@@ -45,6 +45,17 @@ ok(otra.total === 5.25 && otra.ticketTotal === 10.49 && otra.nota === r.nota, "y
 // sin «Mi parte», cambiar un movimiento lo deja como estaba
 const igual = api.draftToMov(copia(guardado)).mov;
 ok(igual.total === 10.49 && !igual.ticketTotal && igual.nota === "Comida", "sin «Mi parte» el movimiento no cambia");
+
+// el extracto del banco no vuelve a meter entero lo que se dejó en «Mi parte»
+const delBanco = api.cleanMov({ id: "x1", fecha: "2026-12-10", tipo: "gasto", total: 84, cuenta: "bbva", nota: "COMPRA TARJ. RESTAURANTE", origen: "extracto", lineas: [{ concepto: "Cena", cat: "", importe: 84 }] });
+const mitad = api.draftToMov({ ...copia(delBanco), parteModo: "pct", partePct: 50 }).mov;
+const conTicket = api.draftToMov({ ...copia(guardado), id: "m2", cuenta: "bbva", parteModo: "pct", partePct: 50 }).mov;
+api.MOVS.push(mitad, conTicket);
+api.EXT.cuenta = "bbva";
+api.EXT.rows = [{ fecha: "2026-12-10", concepto: "COMPRA TARJ. RESTAURANTE", imp: -84, sel: true }, { fecha: "2026-12-15", concepto: "DIA RAMON Y CAJAL", imp: -10.49, sel: true }];
+api.markDups();
+ok(api.EXT.rows[0].sel === false && /importado/.test(api.EXT.rows[0].dup || ""), "lo importado del banco y dejado a la mitad no se importa otra vez", api.EXT.rows[0].dup);
+ok(api.EXT.rows[1].sel === false && api.EXT.rows[1].match === "m2", "un ticket dejado a la mitad casa con el cargo entero del banco", api.EXT.rows[1].dup);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : "\ntodo bien");
 process.exit(fallos ? 1 : 0);
